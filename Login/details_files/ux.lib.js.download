@@ -1,0 +1,48 @@
+var ux = {};
+
+ux.logoSelectors = [
+  ".id-formLogo img",
+  ".id-saveSuccessLogo img",
+  ".id-submitSuccessLogo img",
+  ".id-cancelSuccessLogo img"
+];
+
+ux.applyDynamicBrand = function(config){
+  ux.setCSS(config);
+  ux.setLogo(config);
+  ux.setImages(config);
+};
+
+ux.setCSS = function(config){
+  if(config.css && config.css != "" && $("link#overrideCSS").length == 0) {
+    console.log("UX - Applying CSS override from "+config.css);
+    $("<link/>", {
+      id: "overrideCSS",
+      rel: "stylesheet",
+      type: "text/css",
+      href: config.css
+    }).appendTo("head");
+  }
+};
+
+ux.setLogo = function(config){
+  if(config.logo && config.logo != ""){
+    console.log("UX - Changing primary logo source to "+config.logo);
+    $(ux.logoSelectors.join(",")).attr('src', config.logo);
+  }
+  if(config.landingPageLogo && config.landingPageLogo != "" && $("[class*=landing-page-logo] img").length > 0){
+    console.log("UX - Changing landing page logo source to "+config.landingPageLogo);
+    $("[class*=landing-page-logo] img").attr('src', config.landingPageLogo);
+  }
+};
+
+ux.setImages = function(config){
+  if(config.images && config.images != ""){
+    $.each(config.images, function(maestroID, src) {
+      if($(".id-"+maestroID+" img").length > 0) {
+        console.log("UX - Changing '"+maestroID+"' image source to "+src);
+        $(".id-"+maestroID+" img").attr('src', src);
+      }
+    });
+  }
+};

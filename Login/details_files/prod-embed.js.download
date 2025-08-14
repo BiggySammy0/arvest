@@ -1,0 +1,419 @@
+// ! version @220115
+// * Supports multiple jquery version and latest avatar, and generic loading (See usage below)
+// ! Usage
+// (function(e,l,t,r,o,p){e[r]=e[r]||{init:function(){e[r].q=arguments}};
+// o=l.createElement(t);p=l.getElementsByTagName(t)[0];o.async=1;
+// o.src='{{ELT_VAR_EMBED-SCRIPT-URL}}';p.parentNode.insertBefore(o,p);})
+// (window,document,'script','Eltropy');
+// Eltropy.init({domain:'{{ELT_VAR_MESSENGER-DOMAIN-URL}}'});
+var script = document.createElement("script");
+script.src = "https://code.jquery.com/jquery-3.6.0.min.js";
+document.body.appendChild(script);
+var domain = Eltropy.q[0].domain ?? null;
+var widgetKey = Eltropy.q[0].widgetKey;
+var botName = Eltropy.q[0].botName ?? "Eltropy BOT";
+// TODO : Change the hosting url for default avatar
+var botAvatar = Eltropy.q[0].avatar ?? "https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/bot.png";
+var widgetIconUrl="https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/getLiveHelpIcon.png";
+var cuName = Eltropy.q[0].cuName ?? "Eltropy";
+var passBotAvatar = encodeURIComponent(botAvatar);
+var primaryColor = Eltropy.q[0].color ?? "#1890ff";
+var textColor = Eltropy.q[0].textColor ?? "#fff";
+var integrationId = Eltropy.q[0].integrationType;
+
+var passPrimaryColor = primaryColor.replace('#', '/');
+var passTextColor = textColor.replace('#', '/');
+iframeId = null;
+var botConfig;
+window.eltropyBridgeIsOpen = false;
+
+var passAutoIdleResponse = "Is there anything else we can help you with ? If we don't hear back from you, this chat will close automatically.";
+var passChatBotIdleTime = "1";
+var passChatBotIdleTimeFormat = "mins";
+var passChatBotSessionClosureTime = "10";
+var passChatBotSessionClosureTimeFormat = "secs";
+
+
+var cleanUpChat;
+var handleSessionGenerated;
+
+script.onload = function () {
+	var jQuery_3_6_0 = $.noConflict(true);
+	(function($){
+	$(document).ready(function(){
+	(function(s,u,r,f,l,y){s[f]=s[f]||{init:function(){s[f].q=arguments}};
+	l=u.createElement(r);y=u.getElementsByTagName(r)[0];l.async=1;
+	l.src='https://surfly.com/surfly.js';y.parentNode.insertBefore(l,y);})
+	(window,document,'script','Surfly');
+});
+
+function addChatbotWithParams (data,isDirect) {
+
+  botName = data.botName;
+  botAvatar = data.botAvatar;
+  widgetIconUrl = data.widgetIconUrl || "https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/getLiveHelpIcon.png";
+  passBotAvatar = encodeURIComponent(data.botAvatar);
+  cuName = data.domainName;
+  primaryColor = data.primaryColor;
+  passPrimaryColor = primaryColor.replace('#', '/');
+  textColor = data.textColor;
+  passTextColor = textColor.replace('#', '/');
+  domain = data.domain ?? null;
+
+  let autoIdleResponse = encodeURIComponent(data.autoIdleResponse);
+  let chatBotIdleTime = data.chatBotIdleTime;
+  let chatBotIdleTimeFormat = data.chatBotIdleTimeFormat;
+  let chatBotSessionClosureTime = data.chatBotSessionClosureTime;
+  let chatBotSessionClosureTimeFormat = data.chatBotSessionClosureTimeFormat;
+  let showLinkInNewTab = data.enableOpenLinkInNewTab ? "Y" : "N";
+  let showSurveyForm = data.enableSurveyForm ? "Y" : "N";
+  let ratingHeader = encodeURIComponent(data.ratingHeader);
+  let recommendationHeader = encodeURIComponent(data.recommendationHeader);
+  let domainId = data.domainId ? String(data.domainId) : "0";
+  let enableAppointments = data.enableAppointments ? "Y" : "N";
+
+
+  if (domain) {
+    iframeUrl = new URL(domain+"/chat/");
+
+    iframeUrl.searchParams.set("domain", domain);
+    iframeUrl.searchParams.set("domainId", domainId);
+    iframeUrl.searchParams.set("botName", botName);
+    iframeUrl.searchParams.set("avatar", passBotAvatar);
+    iframeUrl.searchParams.set("color", passPrimaryColor);
+    iframeUrl.searchParams.set("textColor", passTextColor);
+    iframeUrl.searchParams.set("cuName", cuName);
+    iframeUrl.searchParams.set("integrationId", integrationId);
+    iframeUrl.searchParams.set("autoIdleResponse", autoIdleResponse);
+    iframeUrl.searchParams.set("chatBotIdleTime", chatBotIdleTime);
+    iframeUrl.searchParams.set("chatBotIdleTimeFormat", chatBotIdleTimeFormat);
+    iframeUrl.searchParams.set("chatBotSessionClosureTime", chatBotSessionClosureTime);
+    iframeUrl.searchParams.set("chatBotSessionClosureTimeFormat", chatBotSessionClosureTimeFormat);
+    iframeUrl.searchParams.set("showLinkInNewTab", showLinkInNewTab);
+    iframeUrl.searchParams.set("showSurveyForm", showSurveyForm);
+    iframeUrl.searchParams.set("ratingHeader", ratingHeader);
+    iframeUrl.searchParams.set("recommendationHeader", recommendationHeader);
+    iframeUrl.searchParams.set("enableAppointments", enableAppointments);
+
+    iframeUrl = iframeUrl.toString();
+  } else {
+    iframeUrl = "about:blank";
+  }
+  widgetKey = data.widgetKey ?? null;
+
+      var chatWindow = "<div id='eltropy-chatWindow' style='display:none; box-shadow: 0px 6px 8px rgba(0, 0, 0, 0.25); height: 75vh; max-height: 620px; width: 414px; background-color:#fff;z-index: 1000;position: fixed; bottom: 100px; border-radius: 32px; border-bottom-right-radius: 0px; right: 32px;'><iframe id='eltropy_bridge_iframe' style='border-radius: 32px; border-bottom-right-radius: 0px; height: 100%; width: 100%; border: none;' src='"+iframeUrl+"' style='height:100%;width:100%; border: none;'></iframe></div>"
+      var liveHelpButton = (!widgetIconUrl || widgetIconUrl === "https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/getLiveHelpIcon.png") ? "<button id='eltropy-liveHelpButton' style='position: fixed;cursor: pointer; bottom: 20px;background: none;border: none; right: 20px;z-index: 1000;font-size: 16px;'><img id='liveHelpIcon1' alt='' class='elLiveHelpClosed' style='height: 30px; width: 30px; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);' src='https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/2212/img/animation-assets/channel-icons.gif'><img id='liveHelpIcon' alt='' class='elLiveHelpClosed' style='height: 49px;width: 111px;position: absolute;top: 7px;left: 50%;transform: translate(-50%, -50%);' src='https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/2212/img/animation-assets/channel-texts.gif'> <img id='liveHelpIcon2' alt='start chat' class='elLiveHelpClosed' style='height: 57px; width: 57px; box-shadow: rgb(0 0 0 / 40%) 1px 2px 4px 2px; border-radius: 50%;' src='https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/2212/img/animation-assets/purple-circle.png'><img class='elLiveHelpOpen' alt='minimize chat' style='height: 70px;width: 70px;display:none; position: relative; right: -4px; bottom: -6px;' src='https://eltropy-artifacts.s3.us-west-2.amazonaws.com/contact-widget/2212/img/close-chat.png'></button>" : "<button id='eltropy-liveHelpButton' style='position: fixed;cursor: pointer; bottom: 20px;background: none;border: none; right: 20px;z-index: 1000;font-size: 16px;'> <img id='liveHelpIcon' alt='start chat' style='height: 60px; width:60px' src="+widgetIconUrl+"></button>";
+      if($('#eltropy-liveHelpButton').length !== 1) { 
+        $("body").append(liveHelpButton);
+
+        $("#eltropy-liveHelpButton").click(function(){
+          if (!window.eltropyBridgeIsOpen) {
+            const chatWindow = document.getElementById("eltropy_bridge_iframe");
+            if (chatWindow) {
+              chatWindow.contentWindow.postMessage({ type: "ELTROPY_OPEN_BOT_CLICKED" }, '*');
+            }
+          }
+  
+          window.scrollBy(0, 200);
+          toggleBot();
+        })
+  
+        $("#eltropy-minimise").click(function(){
+          toggleBot()
+        })   
+      }
+      if($('#eltropy-chatWindow').length !== 1) { $("body").append(chatWindow) };
+
+      $("#el-bot-loader").remove();
+
+      function  goResponsiveOnMobile(x) {
+        if(x.matches) {
+          var chatEl = document.getElementById("eltropy-chatWindow");
+          var chatIframe = document.getElementById("eltropy_bridge_iframe");
+
+          chatIframe.style.borderRadius = "0px";
+          chatEl.style.borderRadius = "0px";
+
+          chatEl.style.height = "-moz-available";
+          chatEl.style.height = "-webkit-fill-available";
+          chatEl.style.height = "fill-available";
+          chatEl.style.height = "100%";
+          chatEl.style.width = "100vw";
+          chatEl.style.right = "0px";
+          chatEl.style.top = "0px";
+        }
+      }
+
+      var media = window.matchMedia("(max-width: 480px)");
+      goResponsiveOnMobile(media);
+
+      media.addListener(goResponsiveOnMobile);
+}
+
+  window.switchToEltropyChat = function (integrationId, domainId, sessionId, cleanUp,sessionGenerated, env, userInfo, botInfo) {
+
+     // userInfo: {
+    //   name: 'John Doe',
+    //   mobile: '+1 123 456 7890'
+    // }
+    // botInfo: {
+    //   botName: 'CU Bot',
+    //   botPrimaryColor: '#09f',
+    //   botTextColor: '#fff',
+    //   botAvatarUrl: 'https://cu.orf/img_dir/bot.png'
+    //   botHeight: '480px'
+    //   botWidth: '320px'
+    // }
+
+    cleanUpChat = cleanUp;
+    handleSessionGenerated = sessionGenerated;
+    var extUserName = (userInfo && userInfo.name && encodeURIComponent(userInfo.name)) || null;
+    var extUserMobile = (userInfo && userInfo.mobile && encodeURIComponent(userInfo.mobile)) || null;
+    var byobPrimaryColor = (botInfo && botInfo.botPrimaryColor && botInfo.botPrimaryColor.replace('#', '/')) || passPrimaryColor;
+    var byobTextColor = (botInfo && botInfo.botTextColor && botInfo.botTextColor.replace('#', '/')) || passTextColor;
+    var byobBotName = (botInfo && botInfo.botName) || botName;
+    var byobBotAvatar = (botInfo && botInfo.botAvatarUrl && encodeURIComponent(botInfo.botAvatarUrl)) || passBotAvatar;
+    var chatWidgetUrl = (botInfo && botInfo.botAvatarUrl) || widgetIconUrl;
+    var autoIdleResponse = (botInfo && botInfo.autoIdleResponse && encodeURIComponent(botInfo.autoIdleResponse)) || encodeURIComponent(passAutoIdleResponse);
+    var chatBotIdleTime = (botInfo && botInfo.chatBotIdleTime) || passChatBotIdleTime;
+    var chatBotIdleTimeFormat = (botInfo && botInfo.chatBotIdleTimeFormat && encodeURIComponent(botInfo.chatBotIdleTimeFormat)) || passChatBotIdleTimeFormat;
+    var chatBotSessionClosureTime = (botInfo && botInfo.chatBotSessionClosureTime) || passChatBotSessionClosureTime;
+    var chatBotSessionClosureTimeFormat = (botInfo && botInfo.chatBotSessionClosureTimeFormat && encodeURIComponent(botInfo.chatBotSessionClosureTimeFormat) ) || passChatBotSessionClosureTimeFormat;
+    // ENV default or 0 = Local
+    // 1 = Stage ; 2 = UAT ; 3 = Prod
+    let staticEndpoint = 'https://demo.dev-sandbox2-eltropy.com';
+    if(env === 1) { staticEndpoint = 'https://demo.stageeltropy.com'; }
+    else if(env === 2) { staticEndpoint = 'https://demo.uateltropy.com'; }
+    else if(env === 3) { staticEndpoint = 'https://demo.eltropy.com'; }
+
+    fetch(`${staticEndpoint}/domain/service/v1/getDomainURL?domainId=${domainId}`)
+        .then(data =>  {return data.json()}).then(res => {
+          var mappedDomain = res.data;
+          window.top.postMessage({ type: "LOAD_BLANK" }, '*');
+          setTimeout(() => {
+            var bridgeLiveHelpButton = document.querySelector('#eltropy-liveHelpButton');
+            var bridgeWindow = document.querySelector('#eltropy-chatWindow');
+            var bridgeFrame = document.querySelector('#eltropy_bridge_iframe');
+            var liveHelpIcon = document.querySelector('#liveHelpIcon');
+            var liveHelpIcon1 = document.querySelector('#liveHelpIcon1');
+            var liveHelpIcon2 = document.querySelector('#liveHelpIcon2');
+            var elLiveHelpOpen = document.querySelector('.elLiveHelpOpen');
+
+            liveHelpIcon.style.display = "none !important";
+            liveHelpIcon1.style.display = "none !important";
+            liveHelpIcon2.style.cssText = "height: 70px; width: 70px; position: relative; right: -4px; bottom: -6px";
+            liveHelpIcon2.src = chatWidgetUrl;
+            elLiveHelpOpen.src = chatWidgetUrl;
+          
+
+            if(extUserName && extUserMobile) {
+              bridgeFrame.src = mappedDomain+"/chat/?domain="+mappedDomain+"&botName="+byobBotName+"&avatar="+byobBotAvatar+"&color="+byobPrimaryColor+"&textColor="+byobTextColor+"&cuName="+cuName+"&externalSessionId="+sessionId+"&extUserName="+extUserName+"&extUserMobile="+extUserMobile+"&integrationId="+integrationId+"&autoIdleResponse="+autoIdleResponse+"&chatBotIdleTime="+chatBotIdleTime+"&chatBotIdleTimeFormat="+chatBotIdleTimeFormat+"&chatBotSessionClosureTime="+chatBotSessionClosureTime+"&chatBotSessionClosureTimeFormat="+chatBotSessionClosureTimeFormat;
+            } else {
+              bridgeFrame.src = mappedDomain+"/chat/?domain="+mappedDomain+"&botName="+byobBotName+"&avatar="+byobBotAvatar+"&color="+byobPrimaryColor+"&textColor="+byobTextColor+"&cuName="+cuName+"&externalSessionId="+sessionId+"&integrationId="+integrationId+"&autoIdleResponse="+autoIdleResponse+"&chatBotIdleTime="+chatBotIdleTime+"&chatBotIdleTimeFormat="+chatBotIdleTimeFormat+"&chatBotSessionClosureTime="+chatBotSessionClosureTime+"&chatBotSessionClosureTimeFormat="+chatBotSessionClosureTimeFormat;
+            }
+
+            if(botInfo && botInfo.botHeight) {
+              bridgeWindow.style.height = botInfo.botHeight;
+            }
+            if(botInfo && botInfo.botWidth) {
+              bridgeWindow.style.width = botInfo.botWidth;
+            }
+
+            bridgeWindow.style.display = "block";
+            bridgeLiveHelpButton.style.display = "block";
+
+          }, 300);
+        })
+        .catch(err => {console.log("BRIDGE_ERROR: Error while fetching base url.", err)});
+
+
+  }
+
+  if(domain) {
+    var botLoader = "<div id='el-bot-loader' style='display:none; height:0px; width: 0px; background-color:#fff;z-index: 1000;position: fixed; left: 0px; right: 0px;'><iframe id='eltropy_bridge_iframe' src='"+domain+"/chat/loadBot' style='height:100%;width:100%; border: none;'></iframe></div>"
+
+    $("body").append(botLoader);
+  }
+
+  var getAuthToken = () => {
+    if (!localStorage) {
+      return '';
+    }
+
+    try {
+      var apiToken = localStorage.getItem("apiToken");
+      return apiToken && apiToken.length !== 0 ? apiToken : '';
+    } catch (error) {
+      console.log(error);
+      throw new Error('Error while fetching auth token');
+    }
+  };
+
+
+  var toggleBot = function () {
+    var getLiveHelpIcon = document.getElementById("liveHelpIcon");
+    if(getLiveHelpIcon) {
+      if(window.eltropyBridgeIsOpen) {
+        $('.elLiveHelpClosed').css('display','block');
+        $('.elLiveHelpOpen').css('display','none');
+        $('#eltropy-chatWindow').hide(250);
+        window.eltropyBridgeIsOpen = false;
+      } else {
+        $('.elLiveHelpClosed').css('display','none');
+        $('.elLiveHelpOpen').css('display','block');
+        $('#eltropy-chatWindow').show(250);
+        window.eltropyBridgeIsOpen = true;
+      }
+    }
+  }
+
+
+	window.onmessage = function(e) {
+		if(e.data.type === 'ELTROPY_INIT_CO_BROWSING_SESSION') {
+        Surfly.init({widget_key: widgetKey }, function(init) {
+          if (init.success) {
+            Surfly.session().startLeader(null, {"name": e.data.name, "contactId" : e.data.cid });
+          }
+
+          Surfly.on('viewer_left', function(session, event) {
+            const requestCloseData = JSON.stringify({
+              "contactIdArr" : [e.data.cid],
+            });
+            fetch('/messages/service/skillBasedRouting/contactRequestMarkClosed', {
+              method: "POST",
+              body: requestCloseData,
+              headers: {Authorization: 'Bearer ' + getAuthToken(),'Content-Type': 'application/json','Accept-Language' : 'en-US', 'Elt-Session-Token': sessionStorage.getItem('apiToken')}
+            })
+            session.end();
+            localStorage.removeItem("BRIDGE_SESSION_ID");
+          })
+
+          Surfly.on('error', function(session, event) {
+            const requestUpdateData = JSON.stringify({ "id": e.data.cid, "status": "CONTACT_DROPPED" });
+            if(event.details.includes('Session continuation failed: Surfly connection error: POST https://surfly.com/v2/sessions/?api_key=') === false) {
+              fetch('/messages/service/skillBasedRouting/updateRequestStatus', {
+                method: "POST",
+                body: requestUpdateData,
+                headers: {Authorization: 'Bearer ' + getAuthToken(),'Content-Type': 'application/json','Accept-Language' : 'en-US', 'Elt-Session-Token': sessionStorage.getItem('apiToken')}
+              })
+              setTimeout(() => {
+                alert(`Failed to create cobrowsing session - ${event.reason}`)
+              }, 1500);
+            }
+          });
+        });
+
+		} else if(e.data.type === "ELTROPY_OPEN_BRIDGE") {
+      if(window.eltropyBridgeIsOpen === false) { toggleBot(); }
+		} else if(e.data.type === "ELTROPY_CLOSE_BRIDGE") {
+      if (window.eltropyBridgeIsOpen) toggleBot();
+		} else if(e.data.type === "ELTROPY_LOAD_VIDEO_URL") {
+			window.location.assign(e.data.url);
+		} else if(e.data.type === "END_DIRECT_SECURE_CHAT_BYOB") {
+      if (window.eltropyBridgeIsOpen) toggleBot();
+      cleanUpChat();
+    } else if (e.data.type === "CLOSE_INTERFACE_BOT") {
+      handleSessionGenerated();
+    } else if(e.data.type === "ELTROPY_SCREEN_RESIZE_FOR_SECURE_CHAT") {
+      var chatEl = document.getElementById("eltropy-chatWindow");
+      chatEl.style.top = (chatHead.offsetHeight / screen.availHeight) * 100 + '%';
+      chatEl.style.height = (((screen.availHeight - chatHead.offsetHeight) / screen.availHeight) * 100) + '%';
+    }else if(e.data.type === "LOAD_BLANK") {
+      var defaultData = {
+        botName,
+        botAvatar,
+        passBotAvatar,
+        widgetIconUrl,
+        cuName,
+        primaryColor,
+        passPrimaryColor: primaryColor.replace('#', '/'),
+        textColor: textColor,
+        passTextColor: textColor.replace('#', '/'),
+        domain: domain,
+        domainId: "0",
+        widgetKey: widgetKey,
+        autoIdleResponse: "",
+        chatBotIdleTime: "0",
+        chatBotIdleTimeFormat: "mins",
+        chatBotSessionClosureTime: "0",
+        chatBotSessionClosureTimeFormat: "mins",
+        enableOpenLinkInNewTab: false,
+        enableSurveyForm: false,
+        ratingHeader: "",
+        recommendationHeader: "",
+        enableAppointments: false,
+      }
+      botConfig = defaultData;
+      addChatbotWithParams(defaultData)
+
+    } else if(e.data.type === "LOAD_ELTROPY_BRIDGE") {
+      var config = e.data.botData
+      var serverData = {
+        botName: config.data.botName,
+        botAvatar: config.data.botAvatarUrl,
+        widgetIconUrl:config.data.widgetIconUrl,
+        passBotAvatar: encodeURIComponent(config.data.botAvatarUrl),
+        cuName: config.data.domainName,
+        primaryColor: config.data.primaryColor,
+        passPrimaryColor: primaryColor.replace('#', '/'),
+        textColor: config.data.textColor,
+        passTextColor: textColor.replace('#', '/'),
+        domain: config.serverUrl,
+        domainId: config.data.domainId,
+        widgetKey: config.widgetKey,
+        autoIdleResponse: config.data.idleTimeConfig?.autoIdleResponse,
+        chatBotIdleTime: config.data.idleTimeConfig?.chatBotIdleTime,
+        chatBotIdleTimeFormat: config.data.idleTimeConfig?.chatBotIdleTimeFormat,
+        chatBotSessionClosureTime: config.data.idleTimeConfig?.chatBotSessionClosureTime,
+        chatBotSessionClosureTimeFormat: config.data.idleTimeConfig?.chatBotSessionClosureTimeFormat,
+        enableOpenLinkInNewTab: config.data.generalSettings?.enableOpenLinkInNewTab,
+        enableSurveyForm: config.data.generalSettings?.enableSurveyForm,
+        ratingHeader: config.data.generalSettings?.ratingHeader,
+        recommendationHeader: config.data.generalSettings?.recommendationHeader,
+        enableAppointments: config.data.generalSettings?.enableAppointments,
+      }
+      botConfig = serverData;
+      addChatbotWithParams(serverData)
+    } else if(e.data.type === 'TRIGGER_DIRECT_VIDEO_CHAT') {
+      addChatbotWithParams(botConfig,true)
+      waitForElement("eltropy_bridge_iframe", function(){
+        document.getElementById("eltropy_bridge_iframe").contentWindow.postMessage({ type: "OPEN_DIRECT_VIDEO_CHAT"}, '*')
+      });
+    }else if(e.data.type === 'TRIGGER_DIRECT_SECURE_CHAT') {
+      addChatbotWithParams(botConfig,true)
+      waitForElement("eltropy_bridge_iframe", function(){
+        document.getElementById("eltropy_bridge_iframe").contentWindow.postMessage({ type: "OPEN_DIRECT_SECURE_CHAT"}, '*')
+      });
+    }else if(e.data.type === 'TRIGGER_DIRECT_CO_BROWSING') {
+      addChatbotWithParams(botConfig,true)
+      waitForElement("eltropy_bridge_iframe", function(){
+        document.getElementById("eltropy_bridge_iframe").contentWindow.postMessage({ type: "OPEN_DIRECT_CO_BROWSING"}, '*')
+      });
+    } else if (e.data.type === "ELTROPY_OPEN_BOT_WINDOW") {
+      if (window.eltropyBridgeIsOpen === false) toggleBot();
+    }
+	};
+	})(jQuery_3_6_0)
+
+  function waitForElement(id, callback){
+    var elementCheckInterval = setInterval(function(){
+        if(document.getElementById(id)){
+            clearInterval(elementCheckInterval);
+            callback();
+        }
+    }, 100);
+  }
+
+}
+
+function eltropyDirectConnect(channel){
+
+  if(channel === 'VIDEO'){
+    window.postMessage({ type: "TRIGGER_DIRECT_VIDEO_CHAT"}, '*');
+  }else if(channel === 'SECURE_CHAT'){
+    window.postMessage({ type: "TRIGGER_DIRECT_SECURE_CHAT"}, '*');
+  }else if(channel === 'CO_BROWSING'){
+    window.postMessage({ type: "TRIGGER_DIRECT_CO_BROWSING"}, '*');
+  }
+
+}
